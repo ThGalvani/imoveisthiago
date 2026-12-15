@@ -1,1 +1,67 @@
- 
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Radar de Aluguel SC</title>
+<style>
+:root{--bg:#f4f6f8;--panel:#fff;--ink:#17212b;--muted:#667085;--line:#e5e9ef;--green:#167a55;--soft:#e8f5ef;--navy:#142b3b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,Arial}
+header{background:var(--navy);color:#fff;padding:24px max(20px,calc((100vw - 1180px)/2));display:flex;justify-content:space-between;align-items:center;gap:18px}
+h1{font-size:22px;margin:0}header p{margin:4px 0 0;color:#c6d4dc;font-size:13px}.wrap{max-width:1180px;margin:24px auto;padding:0 18px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}.stat,.panel,.listing{background:var(--panel);border:1px solid var(--line);border-radius:13px}.stat{padding:16px}.stat b{display:block;font-size:25px}.stat span,.muted{color:var(--muted);font-size:12px}
+.layout{display:grid;grid-template-columns:260px 1fr;gap:16px}.panel{padding:17px;height:max-content}.panel h2{font-size:15px;margin:0 0 14px}
+label{display:block;font-size:12px;color:var(--muted);margin:12px 0 5px}input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink)}
+button{border:0;border-radius:8px;padding:10px 13px;background:var(--green);color:white;font-weight:600;cursor:pointer}button.secondary{background:#edf1f4;color:#344054}button:disabled{opacity:.5}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.toolbar h2{font-size:17px;margin:0}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.listing{overflow:hidden}.photo{height:145px;background:linear-gradient(135deg,#dce6e8,#f0eee8);display:flex;align-items:center;justify-content:center;color:#84939a}.photo img{width:100%;height:100%;object-fit:cover}.body{padding:14px}.price{font-size:20px;font-weight:750;color:var(--green)}.details{display:flex;flex-wrap:wrap;gap:8px;margin:9px 0;color:#475467;font-size:12px}.tag{background:var(--soft);color:var(--green);padding:3px 7px;border-radius:20px;font-size:11px}.actions{display:flex;gap:8px;margin-top:12px}.actions button{font-size:12px;padding:8px 10px}.empty{padding:35px;text-align:center;background:#fff;border:1px dashed var(--line);border-radius:12px;color:var(--muted)}
+.top-actions{display:flex;gap:8px;align-items:center}.config{font-size:12px;color:#e0e9ed;cursor:pointer;text-decoration:underline}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.cards{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<header><div><h1>Radar de Aluguel <span style="color:#8bd2ae">SC</span></h1><p>São José e Palhoça — apartamentos para alugar</p></div><div class="top-actions"><span id="connection" class="muted" style="color:#c6d4dc">Modo demonstração</span><span class="config" onclick="openConfig()">Configurar Supabase</span></div></header>
+<div class="wrap">
+<div class="stats">
+ <div class="stat"><b id="total">0</b><span>Imóveis compatíveis</span></div>
+ <div class="stat"><b id="newCount">0</b><span>Novos anúncios</span></div>
+ <div class="stat"><b id="favCount">0</b><span>Favoritos</span></div>
+ <div class="stat"><b>R$ 4.000</b><span>Teto aluguel + condomínio</span></div>
+</div>
+<div class="layout">
+<aside class="panel"><h2>Filtros</h2>
+<label>Município</label><select id="city"><option value="">São José e Palhoça</option><option>São José</option><option>Palhoça</option></select>
+<label>Bairro contém</label><input id="neighborhood" placeholder="Ex.: Kobrasol, Pedra Branca">
+<label>Valor total máximo (R$)</label><input id="maxTotal" type="number" value="4000">
+<label>Quartos mínimos</label><select id="bedrooms"><option value="2">2 ou mais</option><option value="3">3 ou mais</option><option value="1">1 ou mais</option></select>
+<label>Vagas mínimas</label><select id="parking"><option value="1">1 ou mais</option><option value="2">2 ou mais</option><option value="0">Não filtrar</option></select>
+<label>Mobiliado</label><select id="furnished"><option value="">Indiferente</option><option value="true">Somente mobiliado</option><option value="false">Não mobiliado</option></select>
+<label>Mostrar</label><select id="show"><option value="all">Todos</option><option value="new">Somente novos</option><option value="fav">Favoritos</option></select>
+<div class="actions"><button onclick="applyFilters()">Aplicar filtros</button><button class="secondary" onclick="resetFilters()">Limpar</button></div>
+<hr style="border:0;border-top:1px solid var(--line);margin:17px 0">
+<button class="secondary" style="width:100%" onclick="document.getElementById('csv').click()">Importar anúncios CSV</button><input id="csv" type="file" accept=".csv" hidden onchange="importCSV(event)">
+<p class="muted">IPTU não entra no teto de R$ 4.000 e aparece separadamente.</p>
+</aside>
+<main><div class="toolbar"><h2>Resultados</h2><select id="sort" style="max-width:190px" onchange="render()"><option value="recent">Mais recentes</option><option value="price">Menor custo total</option></select></div><div id="cards" class="cards"></div></main>
+</div></div>
+<dialog id="configDialog" style="border:0;border-radius:14px;max-width:460px;width:calc(100% - 30px);padding:22px">
+<h2 style="margin-top:0">Conectar ao Supabase</h2><p class="muted">Use a Project URL e a chave anon/public. Nunca informe a service_role aqui.</p>
+<label>Project URL</label><input id="sbUrl" placeholder="https://xxxx.supabase.co">
+<label>Anon / publishable key</label><input id="sbKey" placeholder="eyJ...">
+<div class="actions"><button onclick="saveConfig()">Salvar e conectar</button><button class="secondary" onclick="configDialog.close()">Cancelar</button></div><p id="configMsg" class="muted"></p></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+let client=null, data=[], favorites=new Set(JSON.parse(localStorage.getItem('radar-favs')||'[]')), isDemo=true;
+const $=id=>document.getElementById(id);
+function openConfig(){ $('configDialog').showModal(); $('sbUrl').value=localStorage.getItem('sb-url')||''; $('sbKey').value=localStorage.getItem('sb-key')||'' }
+async function saveConfig(){const u=$('sbUrl').value.trim(),k=$('sbKey').value.trim();if(!u||!k){$('configMsg').textContent='Preencha os dois campos.';return}localStorage.setItem('sb-url',u);localStorage.setItem('sb-key',k);await connect()}
+async function connect(){try{const u=localStorage.getItem('sb-url'),k=localStorage.getItem('sb-key');if(!u||!k)return;client=window.supabase.createClient(u,k);const {data:rows,error}=await client.from('listings').select('*').order('first_seen_at',{ascending:false}).limit(500);if(error)throw error;data=rows||[];isDemo=false;$('connection').textContent='Supabase conectado';$('configMsg').textContent='Conectado com sucesso.';$('configDialog').close();render()}catch(e){$('configMsg').textContent='Falha na conexão: '+e.message;$('connection').textContent='Falha de conexão'}}
+function sample(){return [{id:'demo1',source:'Exemplo',title:'Apartamento com sacada no Kobrasol',url:'#',city:'São José',neighborhood:'Kobrasol',rent:2700,condo:550,iptu:95,bedrooms:2,bathrooms:2,parking:1,area_m2:72,furnished:true,is_new:true,description:'Exemplo ilustrativo — substitua por anúncios importados.'},{id:'demo2',source:'Exemplo',title:'Apartamento mobiliado em Pedra Branca',url:'#',city:'Palhoça',neighborhood:'Pedra Branca',rent:3100,condo:450,iptu:120,bedrooms:2,bathrooms:2,parking:1,area_m2:68,furnished:true,is_new:false,description:'Exemplo ilustrativo — substitua por anúncios importados.'}]}
+function fmt(n){return Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0})}
+function filtered(){const city=$('city').value,nb=$('neighborhood').value.toLowerCase(),max=Number($('maxTotal').value||4000),beds=Number($('bedrooms').value),park=Number($('parking').value),fur=$('furnished').value,show=$('show').value;return data.filter(x=>(!city||x.city===city)&&(!nb||(x.neighborhood||'').toLowerCase().includes(nb))&&(Number(x.rent||0)+Number(x.condo||0)<=max)&&Number(x.bedrooms||0)>=beds&&Number(x.parking||0)>=park&&(fur===''||String(!!x.furnished)===fur)&&(show==='all'||(show==='new'&&x.is_new)||(show==='fav'&&favorites.has(String(x.id))))) }
+function render(){const rows=filtered().sort((a,b)=>$('sort').value==='price'?(a.rent+a.condo)-(b.rent+b.condo):new Date(b.first_seen_at||b.posted_at||0)-new Date(a.first_seen_at||a.posted_at||0));$('total').textContent=filtered().length;$('newCount').textContent=data.filter(x=>x.is_new).length;$('favCount').textContent=favorites.size;$('cards').innerHTML=rows.length?rows.map(x=>`<article class="listing"><div class="photo">${x.image_url?`<img src="${esc(x.image_url)}" alt="">`:'Foto não disponível'}</div><div class="body"><div class="muted">${esc(x.city||'')} · ${esc(x.neighborhood||'')} · ${esc(x.source||'')}</div><h3 style="font-size:16px;margin:5px 0">${esc(x.title||'Apartamento')}</h3><div class="price">${fmt(x.rent)} + ${fmt(x.condo)}</div><div class="muted">Total: ${fmt(Number(x.rent||0)+Number(x.condo||0))} · IPTU: ${fmt(x.iptu)}</div><div class="details"><span>${x.bedrooms||'?'} quartos</span><span>${x.bathrooms||'?'} banheiros</span><span>${x.parking||0} vaga(s)</span><span>${x.area_m2||'?'} m²</span></div><div>${x.furnished?'<span class="tag">Mobiliado</span>':''} ${x.is_new?'<span class="tag">Novo</span>':''}</div><p class="muted">${esc((x.description||'').slice(0,130))}</p><div class="actions"><button onclick="toggleFav('${esc(String(x.id))}')">${favorites.has(String(x.id))?'★ Favorito':'☆ Favoritar'}</button><button class="secondary" onclick="window.open('${esc(x.url||'#')}','_blank')">Ver anúncio ↗</button></div></div></article>`).join(''):'<div class="empty">Nenhum imóvel corresponde aos filtros. Conecte o Supabase ou importe um CSV para carregar anúncios reais.</div>'}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toggleFav(id){favorites.has(id)?favorites.delete(id):favorites.add(id);localStorage.setItem('radar-favs',JSON.stringify([...favorites]));render()}
+function applyFilters(){render()}function resetFilters(){['city','neighborhood','furnished'].forEach(id=>$(id).value='');$('maxTotal').value='4000';$('bedrooms').value='2';$('parking').value='1';$('show').value='all';render()}
+async function importCSV(e){const f=e.target.files[0];if(!f)return;const text=await f.text(),lines=text.trim().split(/\r?\n/),heads=lines.shift().split(',').map(x=>x.trim());const parsed=lines.map(line=>{const vals=line.match(/("[^"]*(?:""[^"]*)*"|[^,]*)(,|$)/g)||[],obj={};heads.forEach((h,i)=>{let v=(vals[i]||'').replace(/,$/,'').replace(/^"|"$/g,'').replace(/""/g,'"').trim();obj[h]=v});['rent','condo','iptu','bedrooms','bathrooms','parking','area_m2'].forEach(k=>obj[k]=Number(obj[k]||0));obj.furnished=String(obj.furnished).toLowerCase()==='true';obj.source=obj.source||'CSV';return obj});if(client){const {error}=await client.from('listings').upsert(parsed,{onConflict:'source,url'});if(error)alert(error.message);else{const {data:rows}=await client.from('listings').select('*').limit(500);data=rows||[]}}else data.push(...parsed.map((x,i)=>({...x,id:'csv'+Date.now()+i,is_new:true})));render();e.target.value=''}
+data=sample();render();connect();
+</script></body></html>
