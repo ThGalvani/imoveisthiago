@@ -1,1 +1,10 @@
- 
+{
+  "feeds": [
+    {
+      "name": "Feed autorizado de exemplo",
+      "url": "https://example.com/feed.xml",
+      "enabled": false,
+      "city_hint": "São José"
+    }
+  ]
+}
